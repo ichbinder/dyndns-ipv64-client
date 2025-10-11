@@ -145,9 +145,14 @@ You have two options for automating the DynDNS updates:
 
 systemd offers better logging, automatic retries, and easier monitoring. The timer runs every 10 minutes by default.
 
-**Quick setup:**
+**Quick setup (user installation):**
 ```bash
-./install_systemd.sh
+make install-systemd
+```
+
+**System-wide installation (requires sudo, runs for all users):**
+```bash
+make install-systemd-system
 ```
 
 The installation script will:
@@ -156,9 +161,13 @@ The installation script will:
 - Enable the timer to run every 10 minutes
 - Test the configuration
 
+**Installation modes:**
+- **User mode** (`--user`): Runs for current user only, files in `~/.config/systemd/user/`
+- **System mode** (`--system`): Runs system-wide for all users, files in `/etc/systemd/system/`
+
 For detailed instructions, see [SYSTEMD_SETUP.md](docs/SYSTEMD_SETUP.md).
 
-**Useful commands:**
+**Useful commands (user mode):**
 ```bash
 # View logs
 journalctl --user -u dyndns-ipv64.service -f
@@ -168,6 +177,24 @@ systemctl --user status dyndns-ipv64.timer
 
 # Manual run
 systemctl --user start dyndns-ipv64.service
+
+# Uninstall
+make uninstall
+```
+
+**Useful commands (system mode):**
+```bash
+# View logs
+sudo journalctl -u dyndns-ipv64.service -f
+
+# Check timer status
+sudo systemctl status dyndns-ipv64.timer
+
+# Manual run
+sudo systemctl start dyndns-ipv64.service
+
+# Uninstall
+make uninstall-system
 ```
 
 #### Option 2: Cron Job

@@ -1,4 +1,4 @@
-.PHONY: help install install-systemd install-cron config test status logs clean uninstall
+.PHONY: help install install-systemd install-systemd-system install-cron config test status logs clean uninstall uninstall-system
 
 # Default target
 .DEFAULT_GOAL := help
@@ -22,9 +22,10 @@ help: ## Show this help message
 	@echo "$(BLUE)IPv64.net DynDNS Client - Makefile Commands$(NC)"
 	@echo ""
 	@echo "$(GREEN)Installation:$(NC)"
-	@echo "  make install         - Interactive installation (systemd or cron)"
-	@echo "  make install-systemd - Install with systemd (recommended for Linux)"
-	@echo "  make install-cron    - Install with cron"
+	@echo "  make install                - Interactive installation (systemd or cron)"
+	@echo "  make install-systemd        - Install with systemd for current user"
+	@echo "  make install-systemd-system - Install with systemd system-wide (requires sudo)"
+	@echo "  make install-cron           - Install with cron"
 	@echo ""
 	@echo "$(GREEN)Configuration:$(NC)"
 	@echo "  make config          - Create or update .env configuration"
@@ -36,8 +37,9 @@ help: ## Show this help message
 	@echo "  make run             - Run the update script manually"
 	@echo ""
 	@echo "$(GREEN)Uninstallation:$(NC)"
-	@echo "  make uninstall       - Remove systemd/cron configuration"
-	@echo "  make clean           - Remove generated files (logs, cache, etc.)"
+	@echo "  make uninstall        - Remove systemd/cron configuration"
+	@echo "  make uninstall-system - Remove system-wide systemd installation (requires sudo)"
+	@echo "  make clean            - Remove generated files (logs, cache, etc.)"
 	@echo ""
 	@echo "$(GREEN)Help:$(NC)"
 	@echo "  make help            - Show this help message"
@@ -47,15 +49,30 @@ install: ## Interactive installation
 	@echo "$(BLUE)Starting interactive installation...$(NC)"
 	@$(SETUP_SCRIPT)
 
-install-systemd: check-config ## Install with systemd
-	@echo "$(BLUE)Installing with systemd...$(NC)"
+install-systemd: check-config ## Install with systemd for current user
+	@echo "$(BLUE)Installing with systemd (user mode)...$(NC)"
 	@chmod +x $(SCRIPT_DIR)/dyndns_update.sh
 	@chmod +x $(INSTALL_SYSTEMD)
-	@$(INSTALL_SYSTEMD)
+	@$(INSTALL_SYSTEMD) --user
 	@echo ""
 	@echo "$(GREEN)Installation complete!$(NC)"
 	@echo "Use 'make status' to check the timer status"
 	@echo "Use 'make logs' to view logs"
+
+install-systemd-system: check-config ## Install with systemd system-wide (requires sudo)
+	@echo "$(BLUE)Installing with systemd (system-wide)...$(NC)"
+	@chmod +x $(SCRIPT_DIR)/dyndns_update.sh
+	@chmod +x $(INSTALL_SYSTEMD)
+	@if [ $$EUID -ne 0 ]; then \
+		echo "$(YELLOW)System-wide installation requires sudo$(NC)"; \
+		sudo $(INSTALL_SYSTEMD) --system; \
+	else \
+		$(INSTALL_SYSTEMD) --system; \
+	fi
+	@echo ""
+	@echo "$(GREEN)Installation complete!$(NC)"
+	@echo "Use 'sudo systemctl status dyndns-ipv64.timer' to check the timer status"
+	@echo "Use 'sudo journalctl -u dyndns-ipv64.service -f' to view logs"
 
 install-cron: check-config ## Install with cron
 	@echo "$(BLUE)Installing with cron...$(NC)"
@@ -126,12 +143,12 @@ logs: ## View logs
 		echo "Run 'make run' first to generate logs"; \
 	fi
 
-uninstall: ## Uninstall systemd/cron configuration
+uninstall: ## Uninstall systemd/cron configuration (user mode)
 	@echo "$(BLUE)Uninstalling...$(NC)"
 	@if systemctl --user is-active dyndns-ipv64.timer &>/dev/null; then \
-		echo "$(YELLOW)Found systemd installation$(NC)"; \
+		echo "$(YELLOW)Found systemd user installation$(NC)"; \
 		chmod +x $(UNINSTALL_SYSTEMD); \
-		$(UNINSTALL_SYSTEMD); \
+		$(UNINSTALL_SYSTEMD) --user; \
 	elif crontab -l 2>/dev/null | grep -q dyndns_update.sh; then \
 		echo "$(YELLOW)Found cron installation$(NC)"; \
 		echo "Please remove the following line from your crontab:"; \
@@ -140,7 +157,18 @@ uninstall: ## Uninstall systemd/cron configuration
 		read -p "Press Enter to open crontab and remove it, or Ctrl+C to cancel..." dummy; \
 		crontab -e || true; \
 	else \
-		echo "$(YELLOW)No automation found$(NC)"; \
+		echo "$(YELLOW)No user automation found$(NC)"; \
+		echo "For system-wide installation, use 'make uninstall-system'"; \
+	fi
+	@echo "$(GREEN)Uninstallation complete!$(NC)"
+
+uninstall-system: ## Uninstall system-wide systemd installation (requires sudo)
+	@echo "$(BLUE)Uninstalling system-wide installation...$(NC)"
+	@chmod +x $(UNINSTALL_SYSTEMD)
+	@if [ $$EUID -ne 0 ]; then \
+		sudo $(UNINSTALL_SYSTEMD) --system; \
+	else \
+		$(UNINSTALL_SYSTEMD) --system; \
 	fi
 	@echo "$(GREEN)Uninstallation complete!$(NC)"
 
