@@ -1,0 +1,23 @@
+[Unit]
+Description=IPv64.net DynDNS Update Service
+Documentation=https://github.com/jschattka/dyndns-ipv64-client
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=REPLACE_USER
+WorkingDirectory=REPLACE_INSTALL_DIR
+ExecStart=REPLACE_INSTALL_DIR/dyndns_update.sh
+StandardOutput=journal
+StandardError=journal
+
+# Security settings
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=REPLACE_INSTALL_DIR
+
+[Install]
+WantedBy=default.target

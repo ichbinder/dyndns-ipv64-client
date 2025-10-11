@@ -20,37 +20,99 @@ A Bash script for automatically updating IPv4 and IPv6 DNS records at IPv64.net.
 
 ## Installation
 
+### Quick Installation (Recommended)
+
+1. Clone the repository:
+   ```bash
+   git clone <repository-url>
+   cd dyndns-ipv64-client
+   ```
+
+2. Run the interactive setup:
+   ```bash
+   make install
+   ```
+
+   The setup wizard will:
+   - Guide you through the configuration
+   - Test your settings
+   - Set up automation (systemd or cron)
+   - Verify everything works
+
+That's it! The script will now run automatically every 10 minutes.
+
+### Manual Installation
+
+If you prefer to configure manually:
+
 1. Download the script files:
    ```bash
    git clone <repository-url>
    cd dyndns-ipv64-client
    ```
 
-2. Make the script executable:
+2. Create configuration:
    ```bash
-   chmod +x dyndns_update.sh
+   make config
    ```
 
-3. Copy the example configuration file:
+3. Test configuration:
    ```bash
-   cp .env.example .env
+   make test
    ```
 
-4. Configure your data in the `.env` file:
+4. Set up automation:
    ```bash
-   nano .env
+   make install-systemd  # For systemd
+   # or
+   make install-cron     # For cron
    ```
+
+## Quick Reference
+
+All common tasks can be done with `make`:
+
+```bash
+make help          # Show all available commands
+make install       # Interactive installation
+make config        # Create/update configuration
+make test          # Test configuration
+make status        # Show service status
+make logs          # View logs (live)
+make run           # Manual update
+make uninstall     # Remove automation
+make clean         # Clean generated files
+```
 
 ## Configuration
+
+### Interactive Configuration (Recommended)
+
+Run the configuration wizard:
+```bash
+make config
+```
+
+The wizard will guide you through:
+- Adding your domains and API keys
+- Configuring optional settings
+- Testing the configuration
+
+### Manual Configuration
 
 Edit the `.env` file and enter your data:
 
 ```bash
-# Your IPv64.net API key
-API_KEY=YOUR_API_KEY_HERE
+# Your IPv64.net domains and their API keys (one per line)
+# Format: DOMAIN="api_key"
+DOMAIN1="domain1.ipv64.net"
+API_KEY1="YOUR_API_KEY_FOR_DOMAIN1"
 
-# Your domains to be updated (comma-separated)
-DOMAINS=domain1.ipv64.net,domain2.ipv64.net,domain3.ipv64.net
+DOMAIN2="domain2.ipv64.net"
+API_KEY2="YOUR_API_KEY_FOR_DOMAIN2"
+
+DOMAIN3="domain3.ipv64.net"
+API_KEY3="YOUR_API_KEY_FOR_DOMAIN3"
 
 # Optional: Timeout for API requests (in seconds)
 API_TIMEOUT=10
@@ -75,9 +137,42 @@ Run the script manually to update your DNS records:
 ./dyndns_update.sh
 ```
 
-### Automation with Cron Job
+### Automation Options
 
-To run the script every minute (recommended for DynDNS):
+You have two options for automating the DynDNS updates:
+
+#### Option 1: systemd (Recommended for Linux)
+
+systemd offers better logging, automatic retries, and easier monitoring. The timer runs every 10 minutes by default.
+
+**Quick setup:**
+```bash
+./install_systemd.sh
+```
+
+The installation script will:
+- Automatically detect your installation directory
+- Configure and install the systemd service and timer
+- Enable the timer to run every 10 minutes
+- Test the configuration
+
+For detailed instructions, see [SYSTEMD_SETUP.md](docs/SYSTEMD_SETUP.md).
+
+**Useful commands:**
+```bash
+# View logs
+journalctl --user -u dyndns-ipv64.service -f
+
+# Check timer status
+systemctl --user status dyndns-ipv64.timer
+
+# Manual run
+systemctl --user start dyndns-ipv64.service
+```
+
+#### Option 2: Cron Job
+
+For systems without systemd or if you prefer cron:
 
 1. Open the crontab file:
    ```bash
@@ -86,17 +181,12 @@ To run the script every minute (recommended for DynDNS):
 
 2. Add the following line (adjust the path):
    ```bash
-   * * * * * /full/path/to/dyndns_update.sh
+   */10 * * * * /full/path/to/dyndns_update.sh
    ```
 
 3. Save and close the file
 
-#### Cron Job Examples
-
-- **Every minute (recommended):**
-  ```bash
-  * * * * * /path/to/dyndns_update.sh
-  ```
+**Cron Job Examples:**
 
 - **Every 5 minutes:**
   ```bash
@@ -108,19 +198,45 @@ To run the script every minute (recommended for DynDNS):
   */10 * * * * /path/to/dyndns_update.sh
   ```
 
+- **Every 15 minutes:**
+  ```bash
+  */15 * * * * /path/to/dyndns_update.sh
+  ```
+
 ## File Structure
 
-After installation, you will see the following files in the script directory:
+After installation, you will see the following files in the project directory:
 
 ```
 dyndns-ipv64-client/
-├── dyndns_update.sh          # Main script
-├── .env                      # Configuration file
-├── current_ipv4.txt          # Current IPv4 address (will be created)
-├── current_ipv6.txt          # Current IPv6 address (will be created)
-├── dyndns.log                # Log file (will be created)
-├── dyndns.lock               # Lock file (created during execution)
-└── README.md                 # This file
+├── dyndns_update.sh              # Main script
+├── .env                          # Configuration file
+├── .env.example                  # Example configuration
+├── Makefile                      # Make commands
+├── README.md                     # This file
+├── .gitignore                    # Git ignore rules
+│
+├── scripts/                      # Helper scripts
+│   ├── setup.sh                  # Interactive setup wizard
+│   ├── config.sh                 # Configuration wizard
+│   ├── install_systemd.sh        # systemd installation
+│   └── uninstall_systemd.sh      # systemd uninstallation
+│
+├── systemd/                      # systemd files
+│   ├── dyndns-ipv64.service.template  # Service template
+│   └── dyndns-ipv64.timer        # Timer configuration
+│
+├── docs/                         # Documentation
+│   ├── QUICKSTART.md             # Quick start guide
+│   ├── INSTALL.md                # Installation guide
+│   ├── SYSTEMD_SETUP.md          # systemd documentation
+│   └── CRON_SETUP.md             # Cron documentation
+│
+└── Generated at runtime:
+    ├── current_ipv4.txt          # Current IPv4 address
+    ├── current_ipv6.txt          # Current IPv6 address
+    ├── dyndns.log                # Log file
+    └── dyndns.lock               # Lock file (during execution)
 ```
 
 ## Logging

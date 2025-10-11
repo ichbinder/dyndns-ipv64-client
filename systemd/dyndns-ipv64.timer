@@ -1,0 +1,14 @@
+[Unit]
+Description=IPv64.net DynDNS Update Timer (runs every 10 minutes)
+Documentation=https://github.com/jschattka/dyndns-ipv64-client
+
+[Timer]
+# Run 1 minute after boot
+OnBootSec=1min
+# Run every 10 minutes
+OnUnitActiveSec=10min
+# If the system was off when the timer should have run, run it on next boot
+Persistent=true
+
+[Install]
+WantedBy=timers.target

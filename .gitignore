@@ -1,8 +1,13 @@
 # Configuration file with API keys
 .env
 
+# Backup files
+.env.backup.*
+*.backup
+
 # IDE files
 .idea/
+.vscode/
 *.iml
 
 # Docker Compose file
@@ -22,6 +27,17 @@ dyndns.lock
 # Cron debug logs
 cron_debug.log
 cron.log
+
+# systemd service file (generated during installation)
+dyndns-ipv64.service
+
+# Editor temporary files
+*~
+*.swp
+*.swo
+.*.swp
+.*.swo
+*.bak
 
 # OS generated files
 .DS_Store
