@@ -79,11 +79,33 @@ if [[ "$INSTALL_MODE" == "system" ]]; then
     print_info "Installing system-wide (for all users)"
 else
     if [[ $EUID -eq 0 ]]; then
-        print_error "User installation should NOT be run as root!"
-        print_info "Run without sudo for user installation, or use --system for system-wide installation"
-        exit 1
+        print_warning "You are running this script as root!"
+        echo ""
+        echo "You have two options:"
+        echo "  1) System-wide installation (recommended for root)"
+        echo "     - Runs for all users"
+        echo "     - Installs to /etc/systemd/system/"
+        echo ""
+        echo "  2) User installation (not recommended for root)"
+        echo "     - Runs only for root user"
+        echo "     - Installs to /root/.config/systemd/user/"
+        echo ""
+        read -p "Do you want to install system-wide instead? [Y/n]: " -n 1 -r
+        echo ""
+        if [[ $REPLY =~ ^[Yy]$ ]] || [[ -z $REPLY ]]; then
+            print_info "Switching to system-wide installation"
+            INSTALL_MODE="system"
+        else
+            print_warning "Continuing with user installation as root (not recommended)"
+            print_info "Consider running without sudo for user installation"
+        fi
     fi
-    print_info "Installing for current user"
+
+    if [[ "$INSTALL_MODE" == "user" ]]; then
+        print_info "Installing for current user"
+    else
+        print_info "Installing system-wide (for all users)"
+    fi
 fi
 
 # Determine the installation directory (root directory)
