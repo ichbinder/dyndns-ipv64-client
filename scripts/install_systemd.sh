@@ -82,23 +82,41 @@ else
         print_warning "You are running this script as root!"
         echo ""
         echo "You have two options:"
-        echo "  1) System-wide installation (recommended for root)"
+        echo "  1) System-wide installation (RECOMMENDED)"
         echo "     - Runs for all users"
         echo "     - Installs to /etc/systemd/system/"
         echo ""
-        echo "  2) User installation (not recommended for root)"
+        echo "  2) User installation (NOT recommended as root)"
         echo "     - Runs only for root user"
         echo "     - Installs to /root/.config/systemd/user/"
+        echo "     - May fail with 'No medium found' error"
         echo ""
-        read -p "Do you want to install system-wide instead? [Y/n]: " -n 1 -r
+        read -p "Choose option [1/2] (default: 1): " -r choice
         echo ""
-        if [[ $REPLY =~ ^[Yy]$ ]] || [[ -z $REPLY ]]; then
-            print_info "Switching to system-wide installation"
-            INSTALL_MODE="system"
-        else
-            print_warning "Continuing with user installation as root (not recommended)"
-            print_info "Consider running without sudo for user installation"
-        fi
+
+        # Default to option 1 if empty
+        choice=${choice:-1}
+
+        case "$choice" in
+            1|y|Y|yes|Yes|YES)
+                print_info "Switching to system-wide installation"
+                INSTALL_MODE="system"
+                ;;
+            2|n|N|no|No|NO)
+                print_error "User installation as root is not supported!"
+                print_info "systemctl --user cannot run as root (no user session bus)"
+                echo ""
+                echo "Please choose one of these options:"
+                echo "  1. Run this script again and choose option 1 (system-wide)"
+                echo "  2. Run without sudo for actual user installation"
+                exit 1
+                ;;
+            *)
+                print_error "Invalid option: $choice"
+                print_info "Please run again and choose 1 or 2"
+                exit 1
+                ;;
+        esac
     fi
 
     if [[ "$INSTALL_MODE" == "user" ]]; then
